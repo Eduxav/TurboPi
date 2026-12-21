@@ -1,0 +1,535 @@
+paths:
+  turbopi_root: /home/pi/TurboPi
+  known_faces_dir: Fotos Id
+  usb_device: /dev/video0
+  map_file: map.npy
+camera:
+  width: 640
+  height: 480
+  fps: 20
+  backcamera: false
+  led_sonar_on: false
+  led_update: 30
+wifi:
+  ssid: CPET_net_H
+  password: Edu26464@
+  timeout: 3
+app:
+  threading:
+    CamDetect: 0.05
+    FaceDetect: 1.0
+    Nav: 0.1
+    Pos: 0.1
+    LidarandIMU: 0.1
+  statusupdate: 1
+  colortext1:
+  - 0
+  - 255
+  - 255
+  colortext2:
+  - 0
+  - 255
+  - 0
+  colortext3:
+  - 255
+  - 0
+  - 0
+  audio:
+    usb_card: 2
+    control: PCM
+    volume_percent: 150
+battery:
+  capacity_ah: 3.0
+  v_nom: 7.4
+  filter:
+    ema_alpha_v: 0.7
+    ema_alpha_i: 0.5
+  state_estimator:
+    i_idle_a: -0.15
+    i_full_a: -1.7
+    i_mid_a: -0.85
+    i_charge_on_a: -0.05
+    i_discharge_on_a: 0.6
+  soc_fusion:
+    eta_charge: 0.1
+    eta_discharge: 0.2
+    ocv_snap_a: 0.08
+    w_ocv_charge: 0.2
+    w_ocv_discharge: 0.2
+    w_ocv_idle: 0.1
+    i_ocv_ok: 0.12
+    i_ocv_fade: 1.2
+    k_drift_charge: 0.001
+    k_drift_discharge: 0.01
+    k_drift_idle: 0.005
+  soc_ocv:
+    ocv_2s:
+    - 6.4
+    - 6.6
+    - 6.8
+    - 7.0
+    - 7.2
+    - 7.28
+    - 7.35
+    - 7.42
+    - 7.5
+    - 7.6
+    - 7.7
+    - 7.85
+    soc_2s:
+    - 0
+    - 5
+    - 10
+    - 20
+    - 30
+    - 40
+    - 50
+    - 60
+    - 70
+    - 80
+    - 90
+    - 100
+  sag_calibration:
+    v_hi: 8.2
+    v_lo: 7.8
+    base_hi: 0.3
+    base_lo: 0.2
+    extra_hi: 0.3
+    extra_lo: 0.2
+    iterations: 2
+gesture:
+  enable: false
+  min_detection_confidence: 0.9
+  min_tracking_confidence: 0.9
+  angle_thresholds:
+    thr_angle: 65.0
+    thr_angle_s: 49.0
+    thr_angle,_thumb: 53.0
+detect:
+  enable: true
+  modeldetect: 0
+  color:
+    rect_detected:
+    - 0
+    - 255
+    - 255
+    center_face:
+    - 0
+    - 0
+    - 255
+    Face_recog:
+    - 0
+    - 255
+    - 0
+    pred:
+    - 0
+    - 255
+    - 255
+mediapipe:
+  confidence_threshold: 0.6
+  areamin: 0.005
+  rationrange:
+  - 0.01
+  - 5
+  kallman:
+    dt: 1.0
+    process_noise_q: 0.1
+    measurement_noise_r: 0.2
+    initial_P_diag: 1000.0
+    time_kallman_valid: 2.0
+    ValidkallmanPred: 10.0
+yolo:
+  hef_path: /usr/local/hailo/resources/models/hailo8/yolov8m.hef
+  imgsz: 640
+  device: cpu
+  confidence_threshold: 0.4
+  areamin: 0.05
+  rationrange:
+  - 0.05
+  - 2
+  kallman:
+    dt: 4.0
+    process_noise_q: 0.1
+    measurement_noise_r: 0.2
+    initial_P_diag: 1000.0
+    time_kallman_valid: 2.0
+    ValidkallmanPred: 10.0
+servos:
+  initial:
+    pan: 1600
+    tilt: 1300
+  pan:
+  - 900
+  - 2300
+  tilt:
+  - 800
+  - 2200
+  rad_per_tick_pan: -0.000448
+  rad_per_tick_tilt: 0.000448
+  scan:
+    step_size_pan: 10
+    step_size_tilt: 30
+    pan_init_direction: 1
+    tilt_init_direction: -1
+  duration: 0.05
+  panid: 2
+  tiltid: 1
+pid:
+  servo_x:
+    P: 0.1
+    I: 0.0
+    D: 0.0
+  servo_y:
+    P: 0.1
+    I: 0.0
+    D: 0.0
+  min_speed: 20
+  target_area: 300000
+  deadband_px:
+  - 50
+  - 50
+  deadband_area: 2000
+  faceupscreen: 10
+  faceuppenalty: 100
+  moverropan: 15
+  dxminmax:
+  - 0
+  - 200
+  dyminmax:
+  - 0
+  - 200
+IMU:
+  yaw_sign: -1
+  yaw_offset_auto_deg: 0.0
+  mag_declination_deg: 0.0
+  accel_lpf_tau_s: 0.1
+  accel_norm_lpf_tau_s: 0.5
+  accel_spike_max_dv_ms2: 6.0
+  accel_abs_max_ms2: 6.0
+  accel_dead_ms2: 0.02
+lidar:
+  occ_enable: true
+  lidarmax_m: 8.0
+  lidarmin_m: 0.3
+  kcorrscan: 1.0
+XVF3800:
+  enable: true
+  use_auto_threshold: true
+  default_energy_threshold: 80000.0
+  auto_threshold_factor: 3.0
+  min_confidence_for_servo: 0.5
+  min_energy_factor_for_servo: 1.0
+  update_period_s: 2.0
+  servo_enabled: true
+  servo_deg_per_us: 0.1
+  servo_max_angle_deg: 180.0
+  servo_max_delta_pwm_per_step: 50
+  speak_sensibility: 5
+  doa_vote_window: 8
+  doa_vote_min_hits: 6
+  doa_vote_bin_deg: 30.0
+  doa_vote_max_age_s: 5.0
+  doa_vote_hold_s: 0.6
+  doa_cluster_tol_deg: 25.0
+  doa_vote_use_weight: true
+  enable_turn: false
+car:
+  Direction_to_foward: 90
+  move_joystick: W
+  motorparado:
+    speed: 0
+    direction: 90
+    angle: 0
+  max_speed_cmps: 20
+  min_speed_cmps: 7.0
+  alpha_speed_fdb: 0.2
+  max_radratio_rps: 0.75
+  min_radratio_rps: 0.2
+  deadzone_erro_w: 0.0
+  deadzone_erro_v: 0.0
+  k_m1: 1.0
+  k_m2: 1.0
+  k_m3: 1.0
+  k_m4: 1.0
+  duty_slew_step: 100
+  alpha_radratio_fdb: 0.4
+  robot_radius_m: 0.08
+  extra_margin_m: 0.0
+  gap_fill_cells: 0
+  unknown_inside_observed_is_free: false
+  unknown_outside_observed_is_blocked: true
+  clearance_pad_cells: 1
+
+Pose:
+  use_imu: false
+  use_lidar: true
+   # mapa / likelihood
+  sigma_m: 0.10
+  q_min_apply: 0.25
+  max_range_m: 5.0
+
+  # limites de correção
+  max_translation_m: 0.08
+  max_yaw_corr_deg: 12.0
+
+  # lidar
+  use_lidar_yaw_deg: true
+  refine_iters: 3
+
+  # importante
+  allow_theta_correction: true
+  allow_theta_correction: true
+
+  min_score: 0.10
+  score_good: 0.70
+  min_range_m: 0.1
+  max_yaw_correction_deg: 90.0
+  use_lidar_yaw_deg: true
+
+  stationary_max_translation_m: 0.06
+  stationary_max_yaw_deg: 10.0
+
+  lidar_xy_gain_min: 0.10
+  lidar_xy_gain_max: 1.00
+
+  lidar_theta_gain_noimu_min: 0.25
+  lidar_theta_gain_noimu_max: 1.00
+
+  lidar_theta_gain_imu_min: 0.03
+  lidar_theta_gain_imu_max: 0.25
+
+  cmd_vel_gain_x: 1.0
+  cmd_vel_gain_y: 1.0
+
+  prediction_max_speed_mps: 0.45
+
+  imu_use_xy: false
+  debug_logs: false
+Localizer:
+  # atualização do likelihood field fora do PosLoop
+  field_refresh_period_s: 0.50
+
+  # quantidade de pontos
+  track_points: 96
+  recovery_points: 64
+
+  # stationary SEM IMU
+  stationary_v_cmps: 0.6
+  stationary_w_rps: 0.015
+  stationary_scan_median_m: 0.012
+  stationary_scan_p90_m: 0.035
+  stationary_confirm_frames: 3
+
+  # yaw scan-to-scan
+  yaw_track_window_deg: 7.0
+  yaw_track_step_deg: 0.5
+  yaw_fine_window_deg: 0.6
+  yaw_fine_step_deg: 0.10
+  yaw_nn_gate_m: 0.30
+  yaw_min_pairs: 24
+
+  # tracking XY no mapa
+  xy_track_window_m: 0.05
+  xy_track_step_m: 0.025
+  xy_fine_window_m: 0.015
+  xy_fine_step_m: 0.015
+
+  # âncora angular lenta do mapa
+  map_yaw_window_deg: 0.50
+  map_yaw_step_deg: 0.25
+  map_yaw_gain: 0.35
+
+  # recovery
+  recovery_q_threshold: 0.38
+  recovery_lost_frames: 3
+  recovery_period_s: 0.60
+  recovery_yaw_window_deg: 18.0
+  recovery_yaw_step_deg: 2.0
+  recovery_xy_window_m: 0.18
+  recovery_xy_step_m: 0.06
+SLAM2:
+  canvas_w_px: 800
+  canvas_h_px: 560
+  world_w_m: 18.0
+  world_h_m: 12.6
+  grid_res_m: 0.05
+  Control:
+    dt_ctrl_cap_s: 0.2
+    alpha_lpf_tau_s: 0.2
+    k_yaw: 0.15
+    yaw_tol_deg: 3.0
+    w_min_rps: 0.1
+    goal_tol_m: 0.15
+    k_v_dist_cmps_per_m: 10.0
+    launch_timeout_s: 10.0
+    w_pulse_enable: true
+    w_pulse_min_rps: 0.25
+    w_pulse_period_s: 1.0
+    w_pulse_duty_min: 0.1
+    w_pulse_duty_reset_delta: 1.0
+    use_sonar_safety: true
+    compute_vkp: 5.0
+    use_dynamic_lookahead: true
+    lookahead_m: 0.5
+    lookahead_min_m: 0.25
+    lookahead_max_m: 0.8
+    lookahead_k_v: 0.006
+    alpha_stop: 1.25
+    alpha_gate_p: 1.0
+    v_gate_floor: 0.08
+    q_floor: 0.25
+    kappa_gain: 0.5
+    k_align: 0.3
+    k_v_curv: 0.5
+    align_a0: 0.55
+    align_a1: 0.99
+    allow_creep: true
+    creep_cmps: 6.0
+    alpha_freeze_v: 1.15
+    alpha_for_wmin: 0.4
+    Dock:
+      enable: true
+      SOC_return: 5
+      dock_lat_off: 0.0
+      dock_depth_m: 0.0
+      tag_center_bias_m: -0.01
+      tag_center_bias_yaw: 0.0
+      apriltag_fx: 900
+      tag_min_area_px2: 50.0
+      tag_lateral_sign: -1.0
+      yaw_sign: 1.0
+      camera_forward_m: 0.0
+      camera_lateral_m: 0.0
+      dock_pre_dist_m: 0.4
+      final_align_dist_m: 0.3
+      dock_in_dist_m: 0.2
+      align_lat_tol_m: 0.03
+      align_yaw_tol_deg: 3.0
+      align_confirm_cycles: 4
+      align_k_lat: 15.0
+      align_max_lat_cmps: 10.0
+      align_min_lat_cmps: 7.0
+      align_lat_pulse_zone_m: 0.1
+      align_lat_pulse_min_s: 0.2
+      align_lat_pulse_max_s: 0.4
+      align_lat_pulse_gain_s_per_m: 2
+      search_lat_step_m: 0.1
+      search_lat_span_m: 0.3
+      search_goal_tol_m: 0.08
+      search_pause_s: 0.5
+      search_yaw_tol_deg: 5.0
+      search_max_w_rps: 0.8
+      search_k_y: 80.0
+      search_max_y_cmps: 15.0
+      search_min_y_cmps: 10.0
+      search_pulse_min_s: 0.2
+      search_pulse_max_s: 0.8
+      search_pulse_gain_s_per_m: 20.0
+      search_hold_after_pulse_s: 0.2
+      tag_lost_timeout_s: 2.0
+      reverse_step_m: 0.1
+      reverse_speed_cmps: -9.0
+      reverse_k_yaw: 1.0
+      reverse_max_w: 0.0
+      reverse_timeout_s: 20.0
+      final_reverse_speed_cmps: -9.0
+      final_reverse_k_yaw: 1.0
+      final_reverse_max_w: 0.35
+      in_the_dock_timeout_s: 10.0
+      turn_timeout_s: 15.0
+      debug_logs: false
+  Sonar:
+    sonar_warn_m: 0.32
+    sonar_hard_stop_m: 0.14
+    sonar_max_valid_m: 2.5
+    sonar_min_valid_m: 0.05
+    sonar_scan_angle_deg: 30.0
+    sonar_scan_turn_rps: 0.55
+    sonar_scan_pulse_s: 0.7
+    sonar_scan_settle_s: 0.5
+    sonar_scan_measure_s: 0.1
+    sonar_open_front_m: 0.28
+    sonar_bypass_v_cmps: 6.0
+    sonar_bypass_turn_rps: 0.22
+    sonar_bypass_min_s: 1.1
+    sonar_exit_s: 0.5
+    sonar_cooldown_s: 1.0
+  Nav:
+    path_sample_step_m: 0.1
+    corridor_cells: 2
+    q_bad: 0.1
+    q_ok: 0.2
+    unk_bad: 0.8
+    occ_bad: 0.3
+    hold_ok_frames: 10
+    hold_timeout_s: 1.2
+    hold_wiggle_rps: 0.0
+    hold_wiggle_after_s: 0.25
+    debug_print_cmd: false
+Mapper:
+  prob_hit: 0.6
+  prob_miss: 0.26
+  occupied_threshold: 0.7
+  free_threshold: 0.5
+  min_log_odds: -10.0
+  max_log_odds: 10.0
+  lo_gain: 1.8
+  miss_gain: 2.0
+  enable_xiaomi_layers: true
+  confirm_occ_ms: 400.0
+  confirm_free_ms: 400.0
+  switch_free_to_occ_ms: 400.0
+  switch_occ_to_free_ms: 200.0
+  lo_occ_thr_frac: 1.0
+  lo_free_thr_frac: -0.28
+  protect_static_occupied: false
+  dyn_hit_gain_scale: 1.6
+  dyn_decay_per_s: 0.7
+  dyn_max_abs_lo: 4.0
+  enable_scan_matching: false
+  sm_dx_m: 0.1
+  sm_dy_m: 0.1
+  step_xy_m: 0.05
+  sm_dtheta_deg: 0.0
+  sm_theta_candidates_deg: 1.0
+  sm_step_deg: 1.0
+  sm_max_points: 180
+  sm_hit_margin_m: 0.05
+  sm_min_lo_reward: 0.5
+  sm_every_n_updates: 20
+Mapper_Update:
+  enable_thread: true
+  q_low: 0.3
+  q_high: 0.5
+  update_period_good_s: 2.5
+  update_period_bad_s: 0.25
+  worker_sleep_s: 0.04
+  min_pose_dist_m: 0.03
+  min_pose_yaw_deg: 3.0
+  use_scan_novelty: true
+  scan_novelty_min_ratio: 0.12
+  force_update_unknown_near: true
+  local_unknown_ratio_thr: 0.25
+  min_good_scan_points: 40
+  debug_logs: false
+planner:
+  allow_diagonal: true
+  corner_cutting: false
+  use_weighted_a_star: true
+  w_heur: 1.05
+  turn_penalty: 0.12
+  use_cell_cost: true
+  w_cost: 0.22
+  tie_breaker: 0.001
+  post_smooth: true
+  los_check: true
+  use_hierarchical: true
+  coarse_factor: 2
+  corridor_radius: 8
+  max_expand: 40000
+  max_expand_coarse: 12000
+  max_expand_fine: 25000
+  coarse_w_heur: 1.15
+  fine_w_heur: 1.05
+  coarse_turn_penalty: 0.05
+  fine_turn_penalty: 0.12

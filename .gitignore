@@ -1,0 +1,72 @@
+# Python environments
+.venv*/
+venv/
+bili_env/
+__pycache__/
+*.pyc
+*.pyo
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Logs and temporary files
+*.log
+logs/
+.goutputstream-*
+*.tmp
+*.bak*
+*.zip
+*.tar.gz
+
+# AI models
+*.pt
+*.onnx
+*.hef
+*.tflite
+models/
+
+# Personal and runtime data
+dataset/
+Fotos Id/
+maps/
+wake_templates/
+*.wav
+*.mp4
+*.db
+*.sqlite*
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ESP32 generated files
+build/
+.pio/
+*.elf
+*.bin
+*.hex
+
+
+# External compiled libraries
+*.so
+*.dll
+*.dylib
+*.exe
+*.a
+*.o
+Raspberry/reSpeaker_XVF3800_USB_4MIC_ARRAY-master/host_control/
+
+# Accidental files
+/Raspberry/sys
+/Windows/py
+
+# Legacy files pending review
+/Raspberry/SLAM2/DynamicObjectTracker
+/Raspberry/SLAM2/mapperupdatemanager

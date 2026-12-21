@@ -1,0 +1,11 @@
+{
+  "timestamp": 1783737796.19262,
+  "version": 4,
+  "mode": "IMU_PLUS",
+  "gyro_bias_dps": 0.0,
+  "lin_acc_bias": [
+    0.0,
+    0.0,
+    0.0
+  ]
+}
