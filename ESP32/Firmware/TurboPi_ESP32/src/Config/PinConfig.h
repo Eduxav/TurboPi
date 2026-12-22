@@ -33,8 +33,8 @@ constexpr int8_t INA226_ALERT_PIN = -1;
 
 // Confirm address after installation
 
-constexpr uint8_t BNO085_ADDR = 0x4A;
-constexpr uint8_t BNO085_ALT_ADDR = 0x4B;
+constexpr uint8_t BNO085_ADDR = 0x4B;
+constexpr uint8_t BNO085_ALT_ADDR = 0x4A;
 
 // Polling mode - optional pins not connected
 
