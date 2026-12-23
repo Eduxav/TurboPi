@@ -9,7 +9,9 @@ from esp32_config import PORT, BAUD, HEARTBEAT, MAX_AGE
 class ESP32Bridge:
     def __init__(self, port=PORT):
         self.port = port
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
+        self.inhibited = True
+        self.pending_ack = None
         self.quit = threading.Event()
         self.thread = None
         self.cache = {}
@@ -35,6 +37,8 @@ class ESP32Bridge:
                 raise RuntimeError('Bridge thread did not stop')
 
     def _clear(self):
+        self.inhibited = True
+        self.pending_ack = None
         self.cache.clear()
         self.session = self.last_ms = self.anchor = None
 
@@ -54,12 +58,15 @@ class ESP32Bridge:
                 self._clear(); self.session = sid; self.stats['sessions'] += 1
             if self.last_ms is not None and ms < self.last_ms:
                 # Conservative invalidation on clock rollover or backwards timestamp.
+                self.inhibited = True
+                self.pending_ack = None
                 self.cache.clear(); self.anchor = None
             self.last_ms = ms
             offset = now - ms / 1000
             self.anchor = offset if self.anchor is None else min(self.anchor, offset)
             self.cache[t] = (p, now, max(0., offset-self.anchor))
             self.stats[t] += 1
+            self.snapshot()
 
     def snapshot(self):
         with self.lock:
@@ -72,8 +79,40 @@ class ESP32Bridge:
                 out[t+'_age_s'] = age
                 out[t+'_fresh'] = bool(self.connected and age is not None and age <= limit)
             f = out['fast'] or {}; d = out['diagnostics'] or {}
-            out['stop_requested'] = not (out['fast_fresh'] and out['diagnostics_fresh'] and f.get('safety_valid') is True and f.get('rasp_connected') is True and f.get('comm_timeout') is False and f.get('stop_requested') is False and f.get('collision_active') is False and f.get('collision_latched') is False and d.get('critical_fault') is False and d.get('system_ready') is True)
+            out['firmware_stop'] = not (out['fast_fresh'] and out['diagnostics_fresh'] and f.get('safety_valid') is True and f.get('rasp_connected') is True and f.get('comm_timeout') is False and f.get('stop_requested') is False and f.get('collision_active') is False and f.get('collision_latched') is False and d.get('critical_fault') is False and d.get('system_ready') is True)
+            if out['firmware_stop'] or not out['energy_fresh']:
+                self.inhibited = True
+            out['rearm_required'] = self.inhibited
+            out['stop_requested'] = self.inhibited or out['firmware_stop']
             return out
+
+    def rearm(self, session_id, *, motors_stopped=False):
+        with self.lock:
+            s = self.snapshot()
+            if motors_stopped is not True or session_id != s['session_id'] or s['firmware_stop'] or not s['energy_fresh']:
+                return False
+            self.inhibited = False
+            return True
+
+    def _ack_safe(self, session_id, event_id):
+        s = self.snapshot(); f = s['fast'] or {}; d = s['diagnostics'] or {}
+        return (s['connected'] and s['fast_fresh'] and s['diagnostics_fresh'] and s['energy_fresh']
+                and type(session_id) is int and type(event_id) is int
+                and s['session_id'] == session_id and f.get('collision_event_id') == event_id
+                and f.get('collision_latched') is True and f.get('collision_active') is False
+                and f.get('raw_sw_l') is False and f.get('raw_sw_r') is False
+                and f.get('sw_l') == 0 and f.get('sw_r') == 0
+                and f.get('safety_valid') is True and f.get('rasp_connected') is True
+                and f.get('comm_timeout') is False and d.get('critical_fault') is False
+                and d.get('system_ready') is True)
+
+    def request_ack(self, session_id, event_id, *, motors_stopped=False):
+        with self.lock:
+            if motors_stopped is not True or not self._ack_safe(session_id, event_id):
+                return False
+            self.inhibited = True
+            self.pending_ack = (session_id, event_id, time.monotonic() + 0.2)
+            return True  # queued, not confirmed by firmware
 
     def _run(self):
         import serial
@@ -90,6 +129,15 @@ class ESP32Bridge:
                             if s.write(b'HB\n') != 3: raise OSError('short heartbeat')
                             with self.lock: self.stats['heartbeat'] += 1
                             due = now + HEARTBEAT
+                        with self.lock:
+                            self.snapshot()
+                            if self.pending_ack is not None:
+                                sid, eid, expiry = self.pending_ack
+                                self.pending_ack = None
+                                if time.monotonic() <= expiry and self._ack_safe(sid, eid):
+                                    cmd = f'ACK:{sid}:{eid}\n'.encode('ascii')
+                                    if s.write(cmd) != len(cmd): raise OSError('short ACK')
+                                    self.stats['ack_sent'] += 1
                         chunk = s.read(min(4096, max(1, s.in_waiting)))
                         for b in chunk:
                             if b == 10:
