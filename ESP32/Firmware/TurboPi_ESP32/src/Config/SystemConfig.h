@@ -14,13 +14,13 @@ namespace Config {
 // 01 - SYSTEM
 // ======================================================
 
-constexpr char FIRMWARE_VERSION[] = "TurboPi_V1.2";
+constexpr char FIRMWARE_VERSION[] = "TurboPi_V1.3";
 constexpr uint16_t PROTOCOL_VERSION = 1;
 
 constexpr bool ENABLE_INA226    = true;
 constexpr bool ENABLE_ENCODERS  = true;
 constexpr bool ENABLE_SWITCHES  = true;
-constexpr bool ENABLE_BNO085    = false;
+constexpr bool ENABLE_BNO085    = true;
 constexpr bool ENABLE_ODOMETRY  = false;
 constexpr bool ENABLE_SOC       = true;
 constexpr bool ENABLE_DIAGNOSTICS = true;
@@ -56,7 +56,7 @@ constexpr uint8_t I2C_MAX_CONSECUTIVE_ERRORS = 5;
 
 constexpr uint32_t SWITCH_PERIOD_MS = 1;
 constexpr uint32_t ENCODER_PERIOD_MS = 5;
-constexpr uint32_t IMU_PERIOD_MS = 10;
+constexpr uint32_t IMU_PERIOD_MS = 1;
 constexpr uint32_t ODOMETRY_PERIOD_MS = 10;
 constexpr uint32_t INA_PERIOD_MS = 100;
 constexpr uint32_t SOC_PERIOD_MS = 100;
@@ -70,7 +70,7 @@ constexpr uint32_t USB_HEARTBEAT_PERIOD_MS = 100;
 
 constexpr uint16_t USB_RX_BUFFER_SIZE = 128;
 
-constexpr uint16_t USB_TX_BUFFER_SIZE = 2048;
+constexpr uint16_t USB_TX_BUFFER_SIZE = 3072;
 
 constexpr uint16_t USB_MAX_RX_BYTES_PER_UPDATE = 256;
 
@@ -348,10 +348,10 @@ constexpr bool OCV_CALIBRATED = false;
 // 13 - BNO085 IMU
 // ======================================================
 
-// Sensor disabled until installation and validation.
+// Phase 1 validation: orientation only.
 
-constexpr uint16_t IMU_REPORT_PERIOD_MS = 10;
-constexpr uint32_t IMU_TIMEOUT_MS = 100;
+constexpr uint16_t IMU_REPORT_PERIOD_MS = 20;
+constexpr uint32_t IMU_TIMEOUT_MS = 200;
 
 constexpr float IMU_ACCEL_FILTER_TAU_S = 0.03f;
 constexpr float IMU_GYRO_FILTER_TAU_S = 0.03f;

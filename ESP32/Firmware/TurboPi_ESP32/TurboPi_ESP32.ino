@@ -5,12 +5,13 @@
 #include "src/Config/SharedData.h"
 #include "src/Sensors/I2CManager.h"
 #include "src/Sensors/Encoder.h"
+#include "src/Sensors/BNO085.h"
 #include "src/Safety/CollisionDetector.h"
 #include "src/Energy/BatteryManager.h"
 #include "src/Communication/SerialProtocol.h"
 #include "src/Diagnostics/SystemMonitor.h"
 
-// TurboPi V1.2 - integration of the existing modular firmware.
+// TurboPi V1.3 - integration of the existing modular firmware.
 // Native USB is telemetry only. Motor control remains with the Raspberry Pi.
 namespace {
 using Shared::TaskId;
@@ -40,9 +41,9 @@ void stepBattery() {
   const uint32_t now = millis();
   if (now - lastRetry >= Config::SENSOR_RETRY_MS) {
     lastRetry = now;
-    // Only this task accesses I2C in this release.
+    // Do not reset the shared bus while IMU is active.
     if (!Sensors::i2c.isInitialized()) Sensors::i2c.begin();
-    else if (Sensors::i2c.recoveryRecommended()) Sensors::i2c.recoverBus();
+    else if (!Config::ENABLE_BNO085 && Sensors::i2c.recoveryRecommended()) Sensors::i2c.recoverBus();
   }
   Energy::batteryManager.update();
 }
@@ -52,6 +53,7 @@ void initMonitor() {}
 void stepMonitor() { Diagnostics::update(); }
 
 Worker workers[] = {
+  {TaskId::IMU, "IMU", Sensors::beginIMU, Sensors::updateIMU, Config::IMU_PERIOD_MS, Config::IMU_TASK_TIMEOUT_MS, 8192, Config::PRIORITY_IMU, Config::CORE_IMU},
   {TaskId::SAFETY, "Safety", initSafety, stepSafety, 1, Config::SAFETY_TASK_TIMEOUT_MS, 4096, Config::PRIORITY_SAFETY, Config::CORE_SAFETY},
   {TaskId::ENCODER, "Encoder", initEncoder, stepEncoder, 1, Config::ENCODER_TASK_TIMEOUT_MS, 4096, Config::PRIORITY_ENCODERS, Config::CORE_ENCODERS},
   {TaskId::BATTERY, "Battery", initBattery, stepBattery, 10, Config::BATTERY_TASK_TIMEOUT_MS, 8192, Config::PRIORITY_BATTERY, Config::CORE_BATTERY},
@@ -97,7 +99,7 @@ void runWorker(void* arg) {
 
 void setup() {
   Shared::IMUData imu{};
-  imu.health.status = Shared::SensorStatus::SENSOR_DISABLED;
+  imu.health.status = Shared::SensorStatus::NOT_INITIALIZED;
   Shared::imu.write(imu);
   Shared::MotionData motion{};
   motion.health.status = Shared::SensorStatus::SENSOR_DISABLED;
@@ -107,11 +109,13 @@ void setup() {
   // Declare all tasks before creating them; startup and task creation failures
   // are visible to the monitor. Do not wait for USB or a host handshake.
   for (const auto& w : workers) {
+    if (w.id == TaskId::IMU && !Config::ENABLE_BNO085) continue;
     TaskHealth initial{};
     initial.enabled = true;
     Diagnostics::publishTask(w.id, initial);
   }
   for (auto& w : workers) {
+    if (w.id == TaskId::IMU && !Config::ENABLE_BNO085) continue;
     // If creation fails, initial.running remains false and monitor flags it.
     xTaskCreatePinnedToCore(runWorker, w.name, w.stack_bytes, &w,
                            w.priority, nullptr, w.core);

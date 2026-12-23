@@ -12,7 +12,7 @@
 // ======================================================
 // TURBOPI - ESP32 S3
 // USB SERIAL PROTOCOL IMPLEMENTATION
-// Firmware V1.2
+// Firmware V1.3
 // ======================================================
 
 namespace Communication {
@@ -919,6 +919,37 @@ void SerialProtocol::buildFastPacket(
         data_.raspberry_connected
     );
 
+    const auto imu = Shared::imu.read();
+    const uint32_t imuNow = millis();
+    const bool av = imu.acceleration_valid && imuNow-imu.acceleration_timestamp_ms <= Config::IMU_TIMEOUT_MS;
+    const bool gv = imu.gyro_valid && imuNow-imu.gyro_timestamp_ms <= Config::IMU_TIMEOUT_MS;
+    const bool ov = imu.orientation_valid && imuNow-imu.orientation_timestamp_ms <= Config::IMU_TIMEOUT_MS;
+    appendBool("imu_valid", av && gv && ov);
+    appendBool("imu_acc_valid", av);
+    appendBool("imu_gyro_valid", gv);
+    appendBool("imu_orientation_valid", ov);
+    appendBool("imu_calibrated", imu.calibrated);
+    appendBool("imu_tilt_warning", ov && imu.tilt_warning);
+    appendBool("imu_tilt_critical", ov && imu.tilt_critical);
+    appendBool("imu_impact", av && imu.impact_detected);
+    appendFloat("acc_x", av ? imu.acc_x : NAN, 5);
+    appendFloat("acc_y", av ? imu.acc_y : NAN, 5);
+    appendFloat("acc_z", av ? imu.acc_z : NAN, 5);
+    appendFloat("acceleration_norm", av ? imu.acceleration_norm : NAN, 5);
+    appendFloat("gyro_x", gv ? imu.gyro_x : NAN, 5);
+    appendFloat("gyro_y", gv ? imu.gyro_y : NAN, 5);
+    appendFloat("gyro_z", gv ? imu.gyro_z : NAN, 5);
+    appendFloat("yaw_rate", gv ? imu.yaw_rate : NAN, 5);
+    appendFloat("yaw", ov ? imu.yaw : NAN, 5);
+    appendFloat("yaw_unwrapped", ov ? imu.yaw_unwrapped : NAN, 5);
+    appendFloat("pitch", ov ? imu.pitch : NAN, 5);
+    appendFloat("roll", ov ? imu.roll : NAN, 5);
+    appendFloat("quat_w", ov ? imu.quat_w : NAN, 5);
+    appendFloat("quat_x", ov ? imu.quat_x : NAN, 5);
+    appendFloat("quat_y", ov ? imu.quat_y : NAN, 5);
+    appendFloat("quat_z", ov ? imu.quat_z : NAN, 5);
+    appendFloat("tilt_angle", ov ? imu.tilt_angle : NAN, 5);
+    append(",\"imu_seq\":%" PRIu32 ",\"imu_ms\":%" PRIu32 ",\"imu_accuracy\":%u", imu.health.sequence, imu.health.timestamp_ms, static_cast<unsigned>(imu.orientation_accuracy));
     finishPacket();
 }
 

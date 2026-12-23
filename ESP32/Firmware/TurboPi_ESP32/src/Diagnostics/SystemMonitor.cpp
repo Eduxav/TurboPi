@@ -12,6 +12,7 @@ uint32_t timeoutFor(size_t i) {
   switch (static_cast<TaskId>(i)) {
     case TaskId::SAFETY: return Config::SAFETY_TASK_TIMEOUT_MS;
     case TaskId::ENCODER: return Config::ENCODER_TASK_TIMEOUT_MS;
+    case TaskId::IMU: return Config::IMU_TASK_TIMEOUT_MS;
     case TaskId::BATTERY: return Config::BATTERY_TASK_TIMEOUT_MS;
     case TaskId::USB: return Config::USB_TASK_TIMEOUT_MS;
     case TaskId::DIAGNOSTICS: return 1000;
@@ -37,6 +38,7 @@ void update() {
   const auto e = Shared::encoders.read();
   const auto b = Shared::energy.read();
   const auto c = Shared::communication.read();
+  const auto imu = Shared::imu.read();
   const auto bus = Sensors::i2c.getStatistics();
   DiagnosticsData d{};
   const uint32_t now = millis();
@@ -53,6 +55,9 @@ void update() {
   bool batteryFresh = b.ina_ok && now - b.health.timestamp_ms <= Config::BATTERY_TASK_TIMEOUT_MS;
   bool hostFresh = c.heartbeat_received && now - c.last_heartbeat_ms <= Config::USB_TIMEOUT_MS;
 
+  if (Config::ENABLE_BNO085 && (!imu.health.valid || now - imu.health.timestamp_ms > Config::IMU_TIMEOUT_MS)) f |= DTC_IMU_COMM;
+  if (Config::ENABLE_BNO085 && imu.orientation_valid && now - imu.orientation_timestamp_ms <= Config::IMU_TIMEOUT_MS && imu.tilt_critical) f |= DTC_IMU_TILT;
+  if (Config::ENABLE_BNO085 && !imu.calibrated) f |= DTC_IMU_CALIBRATION;
   if (Config::ENABLE_INA226 && !batteryFresh) f |= DTC_INA_COMM;
   if (batteryFresh && b.shunt_saturated) f |= DTC_INA_SATURATION;
   if (batteryFresh && b.undervoltage) f |= DTC_BATTERY_LOW;

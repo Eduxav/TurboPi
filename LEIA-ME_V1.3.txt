@@ -1,0 +1,7 @@
+TurboPi V1.3 - patch experimental ESP32
+Extrair na raiz do repositorio TurboPi, mantendo os demais arquivos.
+Sete arquivos fonte completos (dois novos). Nao apagar a pasta src.
+Arduino IDE: Adafruit BNO08x e dependencias, ESP32S3 Dev Module, USB CDC On Boot Enabled, Core Debug Level None. Compilar antes de carregar. Motores desenergizados. Monitor 115200.
+Esperado: firmware TurboPi_V1.3, pacotes fast com imu_valid, yaw, pitch, roll, gyro_x/y/z, acc_x/y/z, quat_w/x/y/z. Dados invalidos null. imu_calibrated false ate alinhamento. Yaw relativo, pode derivar; eixos do sensor ainda nao alinhados ao robo.
+Relatorios IMU 50 Hz solicitados, tarefa 10 ms, USB 50 Hz alvo; taxas reais a medir. Odometria desabilitada. Recuperacao automatica do barramento inteiro suspensa com IMU ativa; tentativas de inicializacao da IMU mantidas. Recuperacao coordenada, filtros, calibracao, GUI e validacao de seguranca ainda pendentes. Impacto e inclinacao apenas diagnosticos preliminares, nao intertravamentos.
+Sem compilacao Arduino ou teste fisico neste ambiente. Se falhar, enviar log completo. Nao habilitar motores.
