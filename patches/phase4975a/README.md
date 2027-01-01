@@ -1,0 +1,36 @@
+# TurboPi — 4.9.7.5a (revisão, não implantado)
+
+Base: pacotes 4.9.3, 4.9.6, 4.9.7.1, 4.9.7.3, 4.9.7.4b e 4.9.7.5 recuperados dos arquivos gerados anteriormente. A branch development-v1.3 no GitHub não tem essas fases integradas em Raspberry/robot_server.py; este diretório é um patch isolado para a instalação de bancada 4.9.7.5 do usuário, não uma atualização pronta para mesclar no servidor antigo. Nenhum firmware, calibração ou hardware foi alterado.
+
+## Comportamento
+- Sem argumentos, abre checkpoint com lock e valida checksum/configuração; o estado antigo não é usado como SOC atual. O monitor espera janela contínua de 10 s com amostras válidas, STOP confirmado, tensão dentro da tabela, corrente em módulo <= 0,5 A, variação de tensão <= 30 mV e corrente <= 50 mA. Corrente positiva = descarga.
+- OCV aproximada = V + I*R. R de 0,15 ohm é hipótese de engenharia, não resistência medida, não é o shunt; a curva OCV do pack é genérica. A referência é provisória de confiança baixa, sem confirmação de balanceamento ou de repouso real. Não extrapola a tabela, nem define 100% por corrente baixa. Se corrente elevada ou instável, aguarda. CV_CANDIDATE é apenas classificação experimental (V >= 8,35 V e I < -0,05 A); não confirma CV nem utiliza curva SOC x corrente não calibrada.
+- Após obter referência válida, arquiva o checkpoint anterior byte a byte em arquivo protegido pelo lock, nomeado pelo SHA256. Recomeça integração local, mantém os totais anteriores observados no campo history_observed e guarda hash do arquivo anterior. A lacuna de desligamento e a janela de espera não são contabilizadas. Não inventa carga perdida. Histórico completo permanece nos arquivos de arquivo. SOE nominal reancorado, não energia útil medida.
+- Checkpoint inválido ou ocupado: deixa SOC indisponível, não sobrescreve e não interrompe o restante do servidor por esse motivo. Depois de uma âncora ativa, mantém bloqueio/falha fechada original para perda de STOP, telemetria, sessão ou lacuna. Nova tentativa na próxima inicialização normal. Flags oficiais continuam falsas.
+- As opções antigas ficam para diagnóstico explícito; --soc-resume ainda usa histórico e não deve ser usado após carga offline. Sem flags é a opção recomendada.
+- SOH, capacidade real e curva CV não implementados nesta fase.
+
+## Testes offline
+Na pasta desta revisão:
+```sh
+python3 -m unittest discover -s tests -v
+```
+Resultado local: 22 testes passaram (8 regressões + 14 de recuperação automática), além de compilação Python e verificação do instalador em base reconstruída (marcadores de servidor sintéticos, dashboard de 4.9.6 atualizado pelos instaladores anteriores).
+
+São usados pacotes de dependências copiados para reproduzir testes offline. Somente os módulos SOC alterados e a nova classe são instalados no Raspberry. O instalador testa identidade das dependências e marcadores de bancada e recusa divergências. Nenhum checkpoint real está incluído.
+
+## Implantação após revisão
+No Raspberry pare o servidor normalmente (Ctrl+C ou mecanismo de serviço correspondente). Faça backup do checkpoint e arquivos anteriores. Copie este diretório para o Raspberry (não sobrescreva o projeto); execute:
+```sh
+cd /home/pi/RaspBot_V1.3
+python3 /caminho/phase4975a/apply_phase4975a.py --raspberry . --check
+```
+Somente com CHECK OK aplicar removendo --check. Depois:
+```sh
+python3 -u robot_server.py
+```
+No PC, com o programa fechado, o mesmo instalador aceita --windows CAMINHO/Windows --check e depois sem --check. Aplique somente após verificar a base.
+
+Rollback: com processos encerrados, restaurar os .pre4975a.bak e manter os arquivos .history.*.json. Guardar checkpoint atual antes de downgrade, pois a versão antiga não conhece os metadados do novo histórico. Nunca apagar o histórico para forçar uma inicialização.
+
+Não validado no Raspberry, no ESP32 físico ou na interface Windows em execução. A dependência de STOP de bancada permanece, logo não é liberação para operação com motores ativos. Próximas fases: caracterizar R do pack, coletar curva CC/CV real e temperatura, avaliar capacidade e energia útil, SOH.
