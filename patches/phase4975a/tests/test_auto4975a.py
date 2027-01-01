@@ -122,9 +122,46 @@ class AutoTests(unittest.TestCase):
     def test_unstable_voltage_waits(self):
         m=self.monitor()
         for k in range(121):
-            s=sample(k+1,(k+1)*100,current=-.12,voltage=8.06 if k%2 else 8.12)
+            s=sample(k+1,(k+1)*100,current=-.12,voltage=8.06 if k%2 else 8.25)
             m._process(s,k*.1)
         self.assertIsNone(m.est)
+
+    def test_replay_observed_ripple(self):
+        m=self.monitor()
+        data=[(8.0212,.0861),(7.9625,.1148),(7.9488,.0794),(7.9462,.1625)]
+        # Repeated excerpt is a synthetic stationary pattern, not a full real recording.
+        base=time.monotonic()-10
+        for k in range(101):
+            v,i=data[k%len(data)]
+            s=sample(k+1,(k+1)*100,current=i,voltage=v)
+            m._process(s,base+k*.1)
+        self.assertEqual(m.status,'ESTIMATIVA_ATIVA')
+        self.assertTrue(83<m.last_good['soc_pct']<87)
+        self.assertFalse(m.telemetry(s)['official_valid'])
+
+    def test_slow_drift_rejected(self):
+        m=self.monitor()
+        for k in range(121):
+            m._process(sample(k+1,(k+1)*100,current=.1,voltage=7.90+k*.0009),k*.1)
+        self.assertIsNone(m.est)
+        self.assertEqual(m.auto.diagnostic['reason'],'DERIVA_MEDIANA')
+
+    def test_charge_discharge_transition_rejected(self):
+        m=self.monitor()
+        for k in range(121):
+            m._process(sample(k+1,(k+1)*100,current=.075 if k%2 else -.075,voltage=8),k*.1)
+        self.assertIsNone(m.est)
+        self.assertEqual(m.auto.diagnostic['reason'],'TRANSICAO_CARGA_DESCARGA')
+
+    def test_packet_reason_visible_and_cleared(self):
+        m=self.monitor()
+        s=sample();s['stop_requested']=False
+        m._process(s,time.monotonic())
+        self.assertIn('PACOTE_INVALIDO',m.telemetry(s)['reason'])
+        self.assertEqual(m.telemetry(s)['auto_diagnostic']['samples'],0)
+        s=self.feed(m)
+        self.assertIsNone(m.telemetry(s)['reason'])
+        self.assertTrue(m.telemetry(s)['live'])
 
     def test_fast_replay_not_live_window(self):
         m=self.monitor()

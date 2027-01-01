@@ -34,3 +34,15 @@ No PC, com o programa fechado, o mesmo instalador aceita --windows CAMINHO/Windo
 Rollback: com processos encerrados, restaurar os .pre4975a.bak e manter os arquivos .history.*.json. Guardar checkpoint atual antes de downgrade, pois a versão antiga não conhece os metadados do novo histórico. Nunca apagar o histórico para forçar uma inicialização.
 
 Não validado no Raspberry, no ESP32 físico ou na interface Windows em execução. A dependência de STOP de bancada permanece, logo não é liberação para operação com motores ativos. Próximas fases: caracterizar R do pack, coletar curva CC/CV real e temperatura, avaliar capacidade e energia útil, SOH.
+
+## Revisão incremental 4.9.7.5a1 — ondulação observada em bancada
+A amostra de 4 pontos recebida do Raspberry mostrou V=7,9462..8,0212 V e I=0,0794..0,1625 A. As amplitudes mínimas observadas de 75 mV e 83,1 mA excedem os limites iniciais 30 mV/50 mA; o trecho não demonstra todas as causas de bloqueio. A nova lógica mantém 10 s de janela contínua e critérios de pacotes/STOP/calibração, usa medianas de OCV compensada em três blocos temporais (deriva <=30 mV / corrente <=50 mA), com limite bruto adicional de 150 mV / 200 mA. São parâmetros experimentais, não limites de proteção. Rejeita transição entre carga e descarga e corrente acima de 0,5 A. Logs [SOC_AUTO] a cada 5 s mostram o bloqueio e métricas disponíveis, também em auto_diagnostic na telemetria. Amostra real repetida em teste sintético não equivale a validação real. O SOH e curva CV não são alterados. 26 testes unitários passaram.
+
+Para uma instalação já atualizada à fase 4975a, pare o servidor normalmente, faça backup do checkpoint, copie o diretório atualizado e execute:
+```sh
+python3 /caminho/phase4975a/apply_phase4975a1.py --raspberry . --check
+# Se CHECK OK, e servidor encerrado:
+python3 /caminho/phase4975a/apply_phase4975a1.py --raspberry .
+python3 -u robot_server.py
+```
+O instalador incremental modifica somente esp32_soc_auto.py e esp32_soc_live.py e guarda backups .pre4975a1.bak. Não instala Windows, não altera checkpoint. Se a interface antiga ainda estiver instalada, aplique a atualização Windows descrita acima. Não validado fisicamente.

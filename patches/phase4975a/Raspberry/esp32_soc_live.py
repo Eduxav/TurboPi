@@ -1,5 +1,6 @@
 """Read-only provisional SOC with explicit recovery, on existing ESP32 bridge."""
 import argparse
+import json
 import math
 from pathlib import Path
 import sys
@@ -81,6 +82,7 @@ class LiveSOCMonitor:
         self.save_error=False
         self.energy_base=None
         self.auto=None
+        self.last_auto_log=None
 
     def configure(self,anchor,anchor_time):
         need(self.anchor is None and self.thread is None,'Monitor ja configurado')
@@ -139,16 +141,25 @@ class LiveSOCMonitor:
             except RuntimeError as exc: self.reason += ' | '+str(exc)
             print('[SOC] Estimativa indisponivel:',self.reason,flush=True)
 
+    def _auto_report(self,now):
+        d=self.auto.diagnostic
+        self.reason=d['reason']
+        if self.last_auto_log is None or now-self.last_auto_log>=5.0:
+            self.last_auto_log=now
+            print('[SOC_AUTO] '+json.dumps(d,ensure_ascii=False,allow_nan=False),flush=True)
+
     def _process(self,snap,now):
         with self.lock:
             if self.quit.is_set(): return
             if self.est is None and self.auto is not None:
                 try:
                     p=checked_packet(snap)
-                except (ValueError,RuntimeError,KeyError,TypeError,ArithmeticError):
-                    self.auto.reset()
+                except (ValueError,RuntimeError,KeyError,TypeError,ArithmeticError) as exc:
+                    self.auto.reset('PACOTE_INVALIDO: '+str(exc))
+                    self._auto_report(now)
                     return
                 a=self.auto.observe(p,now)
+                self._auto_report(now)
                 if a is None: return
                 try:
                     old=self.anchor['previous']
@@ -179,6 +190,7 @@ class LiveSOCMonitor:
                 first=self.last_rx is None
                 self.last_rx=now
                 self.status='ESTIMATIVA_ATIVA'
+                self.reason=None
                 r=self.est.result()
                 self.last_good=self._state(r)
                 if self.last_save is None or now-self.last_save>=SAVE_INTERVAL_S:
@@ -232,6 +244,8 @@ class LiveSOCMonitor:
                      initial_gap_unmeasured=True,capacity_nominal_mah=CAPACITY_MAH,
                      origin=None,ocv_initial_pct=None,resumed_from_pct=None,
                      q_out_mah=None,q_in_mah=None,segments=None,energy_estimate=None)
+            if self.auto is not None:
+                out['auto_diagnostic']=dict(self.auto.diagnostic)
             if self.est is None or self.status!='ESTIMATIVA_ATIVA' or self.quit.is_set():
                 return out
             try:
