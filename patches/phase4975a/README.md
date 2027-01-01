@@ -46,3 +46,15 @@ python3 /caminho/phase4975a/apply_phase4975a1.py --raspberry .
 python3 -u robot_server.py
 ```
 O instalador incremental modifica somente esp32_soc_auto.py e esp32_soc_live.py e guarda backups .pre4975a1.bak. Não instala Windows, não altera checkpoint. Se a interface antiga ainda estiver instalada, aplique a atualização Windows descrita acima. Não validado fisicamente.
+
+## Revisão incremental 4.9.7.5a2 — filtro P10/P90
+Resumo de 194 amostras observadas em 20 s: OCV compensada P10=7,9192 V, mediana=7,9608 V, P90=7,9826 V; corrente P10=0,0931 A, mediana=0,1418 A, P90=0,2237 A, média=0,15164 A, zero amostras de recarga (I < -0,05 A). O spread central de OCV foi 63,4 mV, e o de corrente 130,6 mA. Os parâmetros provisórios passam a usar P10–P90 de OCV <=90 mV e corrente <=180 mA; o envelope bruto continua limitado (300 mV / 450 mA) e as medianas de três blocos continuam limitadas (30 mV / 50 mA). Limites absolutos de corrente, tensão, janela, lacunas, STOP e validação dos registradores não mudam. Picos não são removidos do integrador. OCV aproximada e SOC são de confiança baixa; o intervalo P10/P90 não é erro certificado de SOC. O resumo de 20 s não comprova aprovação de cada janela de 10 s; os testes usam padrões sintéticos, não a sequência física completa. Diagnósticos exibem também os percentis mesmo se a janela falhar. 29 testes unitários offline passaram.
+
+Na instalação já atualizada à 4975a1, encerre normalmente o servidor e execute:
+```sh
+python3 /caminho/phase4975a/apply_phase4975a2.py --raspberry . --check
+# Somente após CHECK OK:
+python3 /caminho/phase4975a/apply_phase4975a2.py --raspberry .
+python3 -u robot_server.py
+```
+Modifica apenas esp32_soc_auto.py, com backup .pre4975a2.bak. Não altera o checkpoint, firmware, calibração oficial ou a interface Windows. Ainda não validado no hardware.

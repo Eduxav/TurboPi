@@ -139,6 +139,43 @@ class AutoTests(unittest.TestCase):
         self.assertTrue(83<m.last_good['soc_pct']<87)
         self.assertFalse(m.telemetry(s)['official_valid'])
 
+    def test_stationary_noise_with_rare_outliers(self):
+        m=self.monitor()
+        # Synthetic pattern, not reconstruction of 194 physical samples.
+        data=[(7.825,.136),(7.8937,.0931),(7.92,.18),(7.9387,.1418),
+              (7.966,.10),(7.95,.20),(7.88,.2237),(7.938,.17),
+              (7.93,.14),(7.96,.13),(7.95,.13),(7.947,.17),
+              (7.966,.115),(7.927,.20),(7.914,.23),(7.953,.115),
+              (7.92,.3349),(8.0062,.067),(7.95,.0385),(7.96,.16)]
+        base=time.monotonic()-10
+        for k in range(101):
+            v,i=data[k%len(data)]
+            s=sample(k+1,(k+1)*100,current=i,voltage=v)
+            m._process(s,base+k*.1)
+        self.assertEqual(m.status,'ESTIMATIVA_ATIVA')
+        a=m.last_good['auto_anchor']
+        self.assertGreater(a['quality']['voltage_span_v'],.15)
+        self.assertGreater(a['quality']['current_span_a'],.20)
+        self.assertLess(a['quality']['ocv_central_span_v'],.09)
+        self.assertLess(a['quality']['current_central_span_a'],.18)
+        self.assertTrue(80<a['soc_pct']<86)
+        self.assertFalse(m.telemetry(s)['official_valid'])
+
+    def test_gross_single_excursion_rejected(self):
+        m=self.monitor()
+        for k in range(101):
+            m._process(sample(k+1,(k+1)*100,current=.1,voltage=7.5 if k==50 else 7.95),k*.1)
+        self.assertIsNone(m.est)
+        self.assertEqual(m.auto.diagnostic['reason'],'EXCURSAO_BRUTA')
+        self.assertIn('ocv_central_span_v',m.auto.diagnostic)
+
+    def test_central_dispersion_rejected(self):
+        m=self.monitor()
+        for k in range(101):
+            m._process(sample(k+1,(k+1)*100,current=.1,voltage=7.86 if k%2 else 8.02),k*.1)
+        self.assertIsNone(m.est)
+        self.assertEqual(m.auto.diagnostic['reason'],'DISPERSAO_CENTRAL')
+
     def test_slow_drift_rejected(self):
         m=self.monitor()
         for k in range(121):
